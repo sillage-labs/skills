@@ -53,11 +53,11 @@ Signal setups need `job_titles` **and** `locations` on their persona.
 | ------------------ | ---------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
 | POST               | `…/lists`                                      | `{type, name, description?, tier?, persona_ids?, signal_buckets?}`. `tier` and `signal_buckets` on `customer`/`prospect` only.                                                                                                                                                       |
 | GET                | `…/lists`                                      | `type?`, `persona_id?`, `include_archived?`.                                                                                                                                                                                                                                         |
-| GET / PUT / DELETE | `…/lists/{kind}/{list_id}`                     | `kind` = `company` \| `profile`. PUT: `name`, `description`, `archived`, `persona_ids`, `signal_buckets`. DELETE refused while a setup watches the list, for "All my employees", and for the last list of a tier.                                                                                                                             |
+| GET / PATCH / DELETE | `…/lists/{kind}/{list_id}`                   | `kind` = `company` \| `profile`. PATCH: `name`, `description`, `archived`, `persona_ids`, `signal_buckets`. DELETE refused while a setup watches the list, for "All my employees", and for the last list of a tier.                                                                                                                             |
 | GET / POST         | `…/lists/{kind}/{list_id}/members`             | Add 1–100 `{members:[{linkedin_url}\|{linkedin_handle}\|{domain}]}` (`domain` on company lists only). **Partial success**: `data` = added, `errors[]` per member (`multiple_domain_matches`, `domain_not_resolved`, `resolution_failed`, `wrong_entity_type`, `invalid_identifier`). |
 | DELETE             | `…/lists/{kind}/{list_id}/members/{member_id}` | Remove one member.                                                                                                                                                                                                                                                                   |
-
-No partner route for list restore or membership logs.
+| GET                | `…/lists/{kind}/{list_id}/membership-logs`     | Who entered and left, when (`page`, `page_size`). |
+| POST               | `…/lists/{kind}/{list_id}/restore`             | Bring a deleted list back. |
 
 ## Account monitoring
 
@@ -72,9 +72,9 @@ No partner route for list restore or membership logs.
 | -------------------- | ------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | GET                  | `…/signal-templates`      | Live catalogue (`include_coming_soon`, `category`, `scopes`, `tags`, `name`, `persona_id`).                                                                                                                                                 |
 | GET                  | `…/signal-templates/{id}` | `key`, `status`, `scopes`, `pricing`, `setup.fields` (JSON Schema + `x-label`, `x-hint`, `x-control`, `x-list-type`).                                                                                                                       |
-| POST                 | `…/signal-setups`         | `{signal_template_id, parameters, name?, schedule?: "weekly"\|null, persona_id?}` → `201`. `list_id` required when `setup.fields.required` lists it; nothing auto-created. `422` per field / `Persona incomplete`; `409` list of other personas, archived template. |
+| POST                 | `…/signal-setups`         | `{signal_template_id, parameters, name?, is_auto_run?, persona_id?}` → `201`. `is_auto_run: true` = Sillage runs it at the template's `cadence` (default `false`: only when you launch it). `list_id` required when `setup.fields.required` lists it; nothing auto-created. `422` per field / `Persona incomplete`; `409` list of other personas, archived template. |
 | GET                  | `…/signal-setups`         | `persona_id?`.                                                                                                                                                                                                                              |
-| GET / PATCH / DELETE | `…/signal-setups/{id}`    | PATCH merges `{name?, status?, parameters?, schedule?, persona_id?}`; other list or persona → `409`.                                                                                                                                        |
+| GET / PATCH / DELETE | `…/signal-setups/{id}`    | PATCH merges `{name?, status?, parameters?, is_auto_run?, persona_id?}`; other list or persona → `409`.                                                                                                                                        |
 
 ## Signal runs
 
@@ -99,8 +99,10 @@ No partner route for list restore or membership logs.
 | ----------- | ------------------ | ----------------------------------------------------------------------------------------- |
 | POST        | `…/leads/query`    | Cursor search (`sort`, `created_at_from/to`, company and location filters).               |
 | POST        | `…/leads/count`    | Same filters → `data.total`.                                                              |
-| GET / PATCH | `…/leads/{id}`     | Read a signal's `lead_id` · update `{status?, owner_email?}`.                             |
-| GET         | `…/companies/{id}` | Firmographics of a `company_id`; fields `null` until enriched. No partner company search. |
+| GET / PATCH | `…/leads/{id}`     | Read a signal's `lead_id` (with `email_status`, `linkedin_about`, `experiences[].description`) · update `{status?, owner_email?}`. |
+| POST        | `…/companies/query` | `{name?, domain?, limit? (≤50)}`, capped, no cursor. Resolve a company to its `id`.       |
+| GET         | `…/companies/{id}` | Firmographics of a `company_id`; fields `null` until enriched.                            |
+| PATCH       | `…/companies/{id}` | `{linkedin_url}`: set or fix the company's LinkedIn page. `409` another company of the workspace already has it. |
 
 ## Account mapping
 
@@ -127,6 +129,8 @@ No partner route for list restore or membership logs.
 | GET    | `…/setup-state`     | Checklist (`persona`, `accounts`, `signal_setups`, `contents`) with `recommended_next_route`.  |
 | GET    | `…/requests-status` | Everything in flight.                                                                          |
 | GET    | `…/usage`           | The workspace's billing events, cursor in the query string; each carries its invoice `status`. |
+| GET    | `…/signal-performance` | `days?`: per setup, people detected, qualified, rejected by reason, weekly and per keyword. |
+| GET    | `/api/v3/partner/credits/balance` | The partner's credit balance with its `batches` (`expires_at`). |
 
 ## Still v2 only
 
@@ -146,7 +150,8 @@ signal setups.
 
 - **List type → kind**: `competitor` | `partner` | `customer` | `prospect` → `company` ·
   `influencer` | `champion` | `employee` → `profile`.
-- **Signal setup `status`**: `enabled`, `disabled`. **`schedule`**: `"weekly"` or `null`.
+- **Signal setup `status`**: `enabled`, `disabled`. **`is_auto_run`**: boolean. **Template `cadence`**: `daily`, `weekly`.
+- **Lead `email_status`**: `deliverable`, `risky`, `undeliverable`, `unknown`, or `null`.
 - **Template `status`**: `live`, `coming_soon`. **`scopes`**: `discovery`, `account_monitoring`.
 - **Run / content-request `status`**: `pending`, `in_progress`, `completed`, `failed`.
 - **Account monitoring `status`**: `monitored`, `not_covered`, `monitored_elsewhere`, `not_monitored`.
