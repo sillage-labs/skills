@@ -60,10 +60,10 @@ curl -s -X PATCH "$SILLAGE/personas/$pid" "${auth[@]}" "${json[@]}" -d '{"locati
 lid=$(curl -s -X POST "$SILLAGE/lists" "${auth[@]}" "${json[@]}" \
   -d '{"type":"prospect","name":"Target accounts","tier":1}' | jq -r '.data.id')
 
-# 1–100 per call; partial success: inspect errors[]
+# 1–100 per call; partial success: inspect rejected[]
 curl -s -X POST "$SILLAGE/lists/company/$lid/members" "${auth[@]}" "${json[@]}" -d '{
   "members":[{"linkedin_url":"https://www.linkedin.com/company/acme"},{"domain":"other.com"}]
-}' | jq '{added: (.data|length), errors}'
+}' | jq '.data | {added: (.added|length), already: (.already_in_list|length), rejected}'
 ```
 
 Monitoring those accounts is paid: confirm with the user, then send `signal_buckets: ["essential"]`
@@ -142,10 +142,11 @@ done
 
 curl -s -X POST "$SILLAGE/signals/count" "${auth[@]}" "${json[@]}" -d "{\"signal_setup_id\":$sid}" | jq '.data.total'
 curl -s -X POST "$SILLAGE/signals/query" "${auth[@]}" "${json[@]}" \
-  -d "{\"signal_setup_id\":$sid,\"limit\":50}" | jq '.data[] | {signal_type, company_id, excerpt, source_url}'
+  -d "{\"signal_setup_id\":$sid,\"limit\":50}" | jq '.data[] | {signal_type, company: .company.name, excerpt, source_url}'
 ```
 
-`409` on launch = a run of this setup is still going, or the setup is disabled.
+`409` on launch = a run of this setup is still going, the setup is disabled, or none of its accounts
+is monitored (`code` `no_monitored_account` / `no_covered_account`).
 
 ## Edit loop — snapshot → diff → patch
 
@@ -163,7 +164,10 @@ curl -s -X PATCH "$SILLAGE/signal-setups/77" "${auth[@]}" "${json[@]}" \
 curl -s -X PATCH "$SILLAGE/signal-setups/77" "${auth[@]}" "${json[@]}" -d '{"status":"disabled"}'
 curl -s -X PATCH "$SILLAGE/signal-setups/77" "${auth[@]}" "${json[@]}" -d '{"is_auto_run":true}'
 
-# watch another list: the list is fixed (409) → create a new setup, then delete the old one
+# watch another list: patch list_id (a list of the same type)
+curl -s -X PATCH "$SILLAGE/signal-setups/77" "${auth[@]}" "${json[@]}" -d '{"parameters":{"list_id":46}}'
+
+# another persona: fixed (422) → create a new setup, then delete the old one
 curl -s -X DELETE "$SILLAGE/signal-setups/77" "${auth[@]}"
 
 # remove a list member

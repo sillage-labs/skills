@@ -44,7 +44,7 @@ Everything builds toward a **signal**: a reason to reach out to an account right
    (JSON Schema) says which `parameters` to send.
 5. **Signal setups** — a template set up for one persona with its parameters (and `list_id` when it
    watches a list). Nothing runs until you launch a run or set `is_auto_run: true`
-   (then Sillage runs it at its template's `cadence`, `daily` or `weekly`).
+   (then it runs once right away, then at its template's `cadence`, `daily` or `weekly`).
 6. **Signal runs → signals** — a completed run writes detections, each linked to the content, the
    company and, when a person is involved, the lead.
 
@@ -62,17 +62,20 @@ Deeper product model: [`sillage-help`](../sillage-help).
 3. **Validation errors are `422`** RFC 9457 problem documents (`type: about:blank`) with `errors`
    keyed by field path (`parameters.list_id`, `persona_id`). A malformed `partner_workspace_id` is
    a `422` too; an unknown one is a `404`. `402` no credits, `403` the plan doesn't allow it (contact
-   Sillage rather than retrying), `409` conflict, `429` wait `Retry-After` seconds.
+   Sillage rather than retrying), `409` conflict, `429` wait `Retry-After` seconds. Every problem
+   carries a stable `code` (`persona_incomplete`, `run_in_progress`, `insufficient_credits`…):
+   branch on it, not on `title`.
 4. **Setups follow their template.** `POST …/signal-setups` `{signal_template_id, parameters,
 name?, is_auto_run?, persona_id?}` (`is_auto_run` defaults to `false`). `parameters.list_id` is required when the template's
    `setup.fields.required` lists it (content engagement defaults to "All my employees"), and **no
    list is created for you**. An incomplete persona → `422 Persona incomplete`.
 5. **Setups change by `PATCH` merge.** Send only what changes; `null` removes a key; `status:
-"disabled"|"enabled"` pauses/resumes. The list and the persona are fixed (`409`): set the signal
-   up again, then delete the old setup.
+"disabled"|"enabled"` pauses/resumes. The list can change (one attached only to other personas →
+   `409`); the persona can't (`422`): set the signal up again, then delete the old setup.
 6. **Runs are async and fan out.** `POST …/signal-runs` `{signal_setup_id}` → `202` with an
    **array** of runs (one per direction, plus Discovery when `scopes` has `discovery`, which is paid).
-   Poll each `GET …/signal-runs/{id}` to `completed` / `failed`. A second launch while one runs → `409`.
+   Poll each `GET …/signal-runs/{id}` to `completed` / `failed`. A second launch while one runs, a
+   disabled setup, or no monitored account to check → `409`.
 7. **Monitoring costs credits.** `signal_buckets: ["essential"]` on a customer/prospect list (or
    `PUT …/account-monitoring/accounts`) starts paid monitoring right away. Confirm with your customer.
 8. **Keyword matching is semantic, not exact-phrase.** Quotes don't force literal matches; near-synonyms
@@ -87,7 +90,7 @@ owner_email}` → `201`. One live workspace per domain (`409` otherwise: add a p
 2. **Persona** — `POST …/personas` with at least `job_titles` and `locations`.
 3. **Key accounts** — `POST …/lists` `{type:"prospect"|"customer", name}` →
    `POST …/lists/company/{list_id}/members` `{members:[{linkedin_url}|{domain}]}` (≤100 per call,
-   partial success: always check `errors`) → monitor them (paid) with `signal_buckets`.
+   partial success: always check `data.rejected`) → monitor them (paid) with `signal_buckets`.
 4. **Other lists** the chosen templates need (competitors, influencers, champions…), same calls.
 5. **Signal setups** — `GET …/signal-templates` → read `setup.fields` → `POST …/signal-setups`.
    Field-by-field recipe: [`sillage-api` → recipes](../sillage-api/reference/recipes.md#set-up-a-signal-from-a-template).
@@ -99,18 +102,19 @@ and `GET …/requests-status` (everything in flight).
 ## Read what Sillage produced
 
 - **Signals** — `POST …/signals/query` (cursor) + `POST …/signals/count`, `GET …/signals/{id}`.
-  Filter by `signal_setup_id`, `signal_run_id`, `signal_type`, company (ids, domain, LinkedIn), dates.
-- **Leads** — `POST …/leads/query`, `GET …/leads/{id}` from a signal's `lead_id`. Each lead
+  Filter by `signal_setup_id`, `signal_run_id`, `signal_types`, company (ids, domains, LinkedIn), dates.
+- **Leads** — `POST …/leads/query`, `GET …/leads/{id}` from a signal's `lead.id`. Each lead
   carries `email_status` (`deliverable`, `risky`, `undeliverable`, `unknown` or `null`),
-  `linkedin_about` and `experiences[].description`.
+  `linkedin_about` and `experiences[].description`. `POST …/leads/{id}/enrich`
+  `{fields:["email","phone"]}` → `202` (paid) starts a lookup, read back on `enrichment_status`.
 - **Companies** — `POST …/companies/query` `{name?, domain?}` resolves a company to its `id`.
 - **What each signal brings** — `GET …/signal-performance?days=` (detected, qualified, rejected
   by reason, per setup and per keyword).
 - **Decision makers** — `GET …/company-mappings` → `GET …/company-mappings/{mapping_id}`.
-- **Content** — `POST …/contents/query`, `content_type` in snake_case (`linkedin_post`,
+- **Content** — `POST …/contents/query`, `content_types` in snake_case (`linkedin_post`,
   `linkedin_job_posting`…); the payload sits under `details`.
-- **Credits** — `GET /api/v3/partner/credits/balance` (left), `GET …/usage` (spent, cursor in the
-  query string).
+- **Credits** — `GET /api/v3/partner/credits/balance` (your `billing_model`; credits left when
+  `prepaid`), `GET …/usage` (spent, cursor in the query string).
 
 Full routes, bodies and error model: **[reference/endpoints.md](reference/endpoints.md)**.
 
@@ -140,7 +144,8 @@ Factual changes an integration written against v2 must absorb:
 
 `GET /api/v2/partner/me`, `GET /api/v2/partner/workspaces/{id}/ping`, the cross-workspace `GET /api/v2/partner/usage` (v3 only has
 per-workspace `…/usage`), the top account list
-(`…/top-account-list/*`) and the paid mapping launch (`…/enrich-company-mapping`) have no v3 route.
+(`…/top-account-list/*`), the paid mapping launch (`…/enrich-company-mapping`) and writing a signal
+yourself (`POST` / `PATCH …/signals`) have no v3 route.
 
 ## When NOT to use
 

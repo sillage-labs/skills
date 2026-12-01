@@ -32,7 +32,7 @@ fit, which keywords catch buying intent, how to reconcile a live workspace — s
 - `sillage-help` — the mental model and glossary (persona, list, signal template, signal setup, run, detection).
 
 Read those for the _what_ and _why_. Come here for the _how_ over HTTP. Their rules (confirm before
-write, poll before read, a setup's list and persona are fixed) hold identically here.
+write, poll before read, a setup's persona is fixed) hold identically here.
 
 ## When to use
 
@@ -79,14 +79,14 @@ write, poll before read, a setup's list and persona are fixed) hold identically 
    persona must have job titles and locations, else `422 Persona incomplete`.
 4. **Setups change by `PATCH` merge.** Send only what changes: a key overwrites, `null` removes it
    (refused on a parameter with a default), the rest is kept. `status: "enabled"|"disabled"`
-   pauses/resumes. There is no `PUT`. A different `list_id` or `persona_id` → `409`: set the signal
-   up again and delete the old one.
+   pauses/resumes. There is no `PUT`. Another `list_id` is fine; a different `persona_id` → `422`:
+   set the signal up again and delete the old one.
 5. **Async writes return `202` — then poll.** A run launch answers `202` with an **array** of runs
    (one per direction, plus a Discovery run when `scopes` has `discovery`). Poll each `GET /signal-runs/{id}` until `status` is
    `completed` or `failed`. `GET /requests-status` shows everything in flight.
-6. **Errors are RFC 9457 `application/problem+json`, `type: about:blank`.** `422` = invalid input,
+6. **Errors are RFC 9457 `application/problem+json`, `type: about:blank`; `code` names the problem.** `422` = invalid input,
    with `errors` keyed by field path (`parameters.list_id`, `persona_id`) — fix that field, don't
-   retry blindly. `409` conflict, `402` out of credits, `403` plan doesn't allow it, `429` wait
+   retry blindly. `409` conflict, `402` out of credits or no plan, `403` plan doesn't allow it, `429` wait
    `Retry-After` seconds. Ids are numeric and environment-specific: re-resolve, never hard-code.
 
 ## Setup loop — stand up a workspace over REST
@@ -99,7 +99,7 @@ gives each dimension a `status`, a `message` and a `recommended_next_route`.
    `PATCH /personas/{persona_id}`.
 2. **Key accounts** — `POST /lists` `{type:"customer"|"prospect", name}` →
    `POST /lists/company/{list_id}/members` `{members:[{linkedin_url}|{domain}]}` (≤100 per call,
-   partial success: check `errors`). Monitor them (paid) with `signal_buckets` on the list or
+   partial success: check `rejected`). Monitor them (paid) with `signal_buckets` on the list or
    `PUT /account-monitoring/accounts`.
 3. **Signals** — `GET /signal-templates` → pick a `live` template → read `setup.fields` → create
    any list it needs → `POST /signal-setups`. Recipe: `reference/recipes.md` ("Set up a signal
@@ -120,7 +120,8 @@ Never write blind. **Snapshot → diff → patch the one axis that's off**, as
    - Persona → `PATCH /personas/{persona_id}` with only the changed fields.
    - List members → `POST …/members` to add, `DELETE …/members/{member_id}` to remove.
    - Setup keywords / scopes / pause / rename / auto-run → `PATCH /signal-setups/{id}`.
-   - Setup on another list or persona → `POST /signal-setups` anew, then `DELETE` the old one.
+   - Setup on another list → `PATCH` its `parameters.list_id`.
+   - Setup on another persona → `POST /signal-setups` anew, then `DELETE` the old one.
    - Then launch a run if the change should surface new results.
 
 ## Close with a summary

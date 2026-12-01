@@ -62,15 +62,16 @@ Detections (`list_signals` / `POST /v3/signals/query`) carry `signal_setup_id` (
 - **List engagement** (inbound = a key-account person engages the watched entity; outbound = the
   watched entity engages a key account) — `competitor_inbound_comment` / `_outbound_comment`, same for
   `partner_`, `influencer_`, `champion_`; plus `lead_liked_competitor_content`,
-  `lead_commented_competitor_content`.
+  `lead_commented_competitor_content`, same for `_partner_content` and `_influencer_content`, and
+  `partner_staff_comment` / `_reaction`.
 - **Your own content** — `lead_liked_own_content`, `lead_commented_own_content`.
 - **Raw engagement / jobs** — `linkedin_comment`, `linkedin_reaction`, `job_posting`,
   `job_posting_insight`, `job_posting_hiring_manager`.
 
 ## Content types
 
-`get_contents` (`POST /v3/contents/query`) returns the raw corpus, filterable by company, person, date
-and `content_type`:
+`POST /v3/contents/query` (REST only: the MCP has no contents tool) returns the raw corpus,
+filterable by company, person, date and `content_types`:
 
 - `linkedin_post` — a post by a person.
 - `linkedin_company_post` — a post by a company page. Its body **often arrives empty**: unreliable for

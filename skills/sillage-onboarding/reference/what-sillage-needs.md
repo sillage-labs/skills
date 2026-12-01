@@ -13,7 +13,7 @@ personas with `sillage_v2_get_personas`.
 | Field                 | Type     | Notes                                                                                                                                                                                                                                              |
 | --------------------- | -------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `job_titles`          | string[] | **Required**, ≥1. Titles to **include**. Send the expanded variant set, not one title.                                                                                                                                                             |
-| `locations`           | string[] | **Required**, ≥1, with **at least one country**. Countries or cities, e.g. `"France"`, `"Paris"`. A city-only list saves but account mapping won't run.                                                                                            |
+| `locations`           | string[] | **Required**, ≥1. Countries (name or ISO code), continents or regions, e.g. `"France"`, `"Benelux"`; `"Worldwide"` alone = no filter. A city or a misspelling is refused (422 `invalid_location`).                                                    |
 | `excluded_job_titles` | string[] | People whose LinkedIn headline contains one of these words won't become leads — filters noise from a broad match.                                                                                                                                  |
 | `seniorities`         | string[] | Allowed values **only**: `owner`, `founder`, `c_suite`, `partner`, `vp`, `head`, `director`, `manager`, `senior`, `entry`, `intern`.                                                                                                               |
 | `headcounts`          | string[] | Allowed values **only** (mind the thousands commas): `"1-10"`, `"11-50"`, `"51-200"`, `"201-500"`, `"501-1,000"`, `"1,001-5,000"`, `"5,001-10,000"`, `"10,001+"`. Comma-less variants (`"501-1000"`) or invented buckets (`"5000+"`) are rejected. |
@@ -37,7 +37,10 @@ employees". Any other list a signal watches must be created first.
   persona).
 - Members: LinkedIn URL or handle (preferred); `domain` as a fallback on company lists only; on
   champion lists, each member may carry `company` (where you know them today). ≤100 per call;
-  failures come back in `errors`.
+  failures come back in `data.rejected`.
+- Before the free trial: ≤10 key accounts, ≤100 companies per competitor/partner type, ≤20 companies
+  per call; people lists (champion, influencer) and monitoring wait for the trial, and a workspace
+  holds ≤5 signal setups.
 
 ## Signal setups — `sillage_v2_get_signal_templates` → `sillage_v2_create_signal_setup`
 
@@ -53,7 +56,7 @@ answer. What the interview usually feeds:
   `use_persona_job_titles: true` already adds the persona's titles, so only add extra ones.
 - `list_id` — for the templates that watch a list (`control: list`, its `list_type` says which).
 - `persona_id` — required when the workspace has several personas (except champion and job-offer
-  templates).
+  templates, unless `use_persona_job_titles` is on).
 
 ## Where the persona actually bites
 
@@ -61,8 +64,8 @@ Use this to explain _why_ a field matters when the customer resists giving it:
 
 - `job_titles` + `seniorities` + `excluded_job_titles` decide **who gets mapped and who counts as a
   qualified lead** when a signal fires. Too broad → noisy detections; too narrow → missed buyers.
-- `locations` + `headcounts` + `industries` decide **which companies and people qualify**. No country
-  → no account mapping at all.
+- `locations` + `headcounts` + `industries` decide **which companies and people qualify**. No
+  location → no account mapping at all.
 - `exclusion_criteria` carries the disqualifying logic the structured fields can't express, and
   down-scores leads and companies that match it.
 - The persona is also the context generated content is written against. A thin persona produces
