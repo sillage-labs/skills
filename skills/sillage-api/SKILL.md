@@ -56,7 +56,7 @@ write, poll before read, a setup's list and persona are fixed) hold identically 
    carries `setup.fields`, a JSON Schema saying what to fill in.
 4. **Signal setups** are a template set up for one persona, with its `parameters` (and `list_id`
    when the template watches a list). A setup finds nothing until it runs.
-5. **Signal runs** execute a setup (`POST /signal-runs`, or `schedule: "weekly"`); the
+5. **Signal runs** execute a setup (`POST /signal-runs`, or `is_auto_run: true` at the template's `cadence`); the
    **signals** (detections) they write are read with `POST /signals/query`.
 
 ## The six things that trip up every REST caller (read before any call)
@@ -72,7 +72,7 @@ write, poll before read, a setup's list and persona are fixed) hold identically 
    search except `POST /companies/query` (capped, no cursor) and on `/usage`: send `meta.cursor.next` back as `cursor` until `has_more` is `false`.
    Advisory text sits in `meta.warnings` — show it to the user.
 3. **Setups follow their template.** `POST /signal-setups` takes
-   `{signal_template_id, parameters, name?, schedule?, persona_id?}`; `parameters` is validated
+   `{signal_template_id, parameters, name?, is_auto_run?, persona_id?}`; `parameters` is validated
    against that template's `setup.fields`. `parameters.list_id` is required when the template's
    `setup.fields.required` lists it (content engagement defaults to "All my employees"); **nothing
    is created for you**: find or create the list first. The
@@ -119,7 +119,7 @@ Never write blind. **Snapshot → diff → patch the one axis that's off**, as
 3. **Patch** with the right write:
    - Persona → `PATCH /personas/{persona_id}` with only the changed fields.
    - List members → `POST …/members` to add, `DELETE …/members/{member_id}` to remove.
-   - Setup keywords / scopes / pause / rename / schedule → `PATCH /signal-setups/{id}`.
+   - Setup keywords / scopes / pause / rename / auto-run → `PATCH /signal-setups/{id}`.
    - Setup on another list or persona → `POST /signal-setups` anew, then `DELETE` the old one.
    - Then launch a run if the change should surface new results.
 
@@ -130,7 +130,7 @@ Never write blind. **Snapshot → diff → patch the one axis that's off**, as
 <persona / lists / setups — before → after, in plain language>
 
 ## What's running now
-<setups enabled · runs launched (run ids) · schedules>
+<setups enabled · runs launched (run ids) · auto-run on/off>
 
 ## Waiting on
 <anything still 202/in_progress, which endpoint to poll, and when to re-check>

@@ -64,7 +64,7 @@ A bare keyword matches broadly, a "quoted" one the exact phrase only: quote gene
 niche terms bare. Then `launch_signal_run` to test it.
 
 **Pause / resume a signal.** `configure_signal_setup(signal_setup_id, status: "disabled")`, then
-`"enabled"` to resume. Stop the weekly run without pausing: `schedule: null`.
+`"enabled"` to resume. Stop the automatic runs without pausing: `is_auto_run: false`.
 
 **Watch another list / move to another persona.** Frozen fields. `create_signal_setup` with the new
 `list_id` or `persona_id` and the same answers (copy `parameters` from `get_signal_setups`), confirm

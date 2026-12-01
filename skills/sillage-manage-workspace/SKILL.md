@@ -56,7 +56,7 @@ Full detail in `reference/write-semantics.md`.
 3. **A signal setup's list and persona are frozen.** `configure_signal_setup` merges answers, but
    refuses a new `list_id` or `persona_id`. To change either: create the new setup, then delete the old.
 4. **Monitoring and discovery cost credits.** Monitoring an account (`signal_buckets: ["essential"]`)
-   is charged per account, per persona, per month, right away. A `weekly` schedule with `discovery`
+   is charged per account, per persona, per month, right away. `is_auto_run: true` with `discovery`
    in `scopes` spends credits on its first run immediately. State the cost and get a yes first
    (`get_account_monitoring` → `is_billed: false` means monitoring is free: no cost to state).
 5. **Confirm before writing, poll before reading.** Read back what you're about to change and get a

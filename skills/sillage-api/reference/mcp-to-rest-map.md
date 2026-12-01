@@ -31,7 +31,7 @@ Rate limits have no tool: read the `X-RateLimit-*` headers on any response.
 | `create_list`        | `POST /lists`                                                                   |
 | `list_lists`         | `GET /lists`                                                                    |
 | `get_list`           | `GET /lists/{kind}/{list_id}`                                                   |
-| `update_list`        | `PUT /lists/{kind}/{list_id}` (incl. `signal_buckets` = monitor the whole list) |
+| `update_list`        | `PATCH /lists/{kind}/{list_id}` (incl. `signal_buckets` = monitor the whole list) |
 | `delete_list`        | `DELETE /lists/{kind}/{list_id}`                                                |
 | `list_members`       | `GET /lists/{kind}/{list_id}/members`                                           |
 | `add_list_members`   | `POST /lists/{kind}/{list_id}/members` `{members}`                              |
@@ -50,7 +50,7 @@ Rate limits have no tool: read the `X-RateLimit-*` headers on any response.
 | ------------------------ | --------------------------------------------------------------------------------------- |
 | `get_signal_templates`   | `GET /signal-templates` / `GET /signal-templates/{id}`                                  |
 | `get_signal_setups`      | `GET /signal-setups` (`?persona_id=`) / `GET /signal-setups/{id}`                       |
-| `create_signal_setup`    | `POST /signal-setups` `{signal_template_id, parameters, persona_id?, schedule?, name?}` |
+| `create_signal_setup`    | `POST /signal-setups` `{signal_template_id, parameters, persona_id?, is_auto_run?, name?}` |
 | `configure_signal_setup` | `PATCH /signal-setups/{id}` (merge; `null` removes a key)                               |
 | `delete_signal_setup`    | `DELETE /signal-setups/{id}`                                                            |
 

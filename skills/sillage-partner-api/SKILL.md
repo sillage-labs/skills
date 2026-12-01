@@ -43,7 +43,8 @@ Everything builds toward a **signal**: a reason to reach out to an account right
 4. **Signal templates** — the catalogue (`GET …/signal-templates`). Each template's `setup.fields`
    (JSON Schema) says which `parameters` to send.
 5. **Signal setups** — a template set up for one persona with its parameters (and `list_id` when it
-   watches a list). Nothing runs until you launch a run or set `schedule: "weekly"`.
+   watches a list). Nothing runs until you launch a run or set `is_auto_run: true`
+   (then Sillage runs it at its template's `cadence`, `daily` or `weekly`).
 6. **Signal runs → signals** — a completed run writes detections, each linked to the content, the
    company and, when a person is involved, the lead.
 
@@ -63,7 +64,7 @@ Deeper product model: [`sillage-help`](../sillage-help).
    a `422` too; an unknown one is a `404`. `402` no credits, `403` the plan doesn't allow it (contact
    Sillage rather than retrying), `409` conflict, `429` wait `Retry-After` seconds.
 4. **Setups follow their template.** `POST …/signal-setups` `{signal_template_id, parameters,
-name?, schedule?, persona_id?}`. `parameters.list_id` is required when the template's
+name?, is_auto_run?, persona_id?}` (`is_auto_run` defaults to `false`). `parameters.list_id` is required when the template's
    `setup.fields.required` lists it (content engagement defaults to "All my employees"), and **no
    list is created for you**. An incomplete persona → `422 Persona incomplete`.
 5. **Setups change by `PATCH` merge.** Send only what changes; `null` removes a key; `status:
@@ -99,11 +100,17 @@ and `GET …/requests-status` (everything in flight).
 
 - **Signals** — `POST …/signals/query` (cursor) + `POST …/signals/count`, `GET …/signals/{id}`.
   Filter by `signal_setup_id`, `signal_run_id`, `signal_type`, company (ids, domain, LinkedIn), dates.
-- **Leads** — `POST …/leads/query`, `GET …/leads/{id}` from a signal's `lead_id`.
+- **Leads** — `POST …/leads/query`, `GET …/leads/{id}` from a signal's `lead_id`. Each lead
+  carries `email_status` (`deliverable`, `risky`, `undeliverable`, `unknown` or `null`),
+  `linkedin_about` and `experiences[].description`.
+- **Companies** — `POST …/companies/query` `{name?, domain?}` resolves a company to its `id`.
+- **What each signal brings** — `GET …/signal-performance?days=` (detected, qualified, rejected
+  by reason, per setup and per keyword).
 - **Decision makers** — `GET …/company-mappings` → `GET …/company-mappings/{mapping_id}`.
 - **Content** — `POST …/contents/query`, `content_type` in snake_case (`linkedin_post`,
   `linkedin_job_posting`…); the payload sits under `details`.
-- **Credits spent** — `GET …/usage` (cursor in the query string).
+- **Credits** — `GET /api/v3/partner/credits/balance` (left), `GET …/usage` (spent, cursor in the
+  query string).
 
 Full routes, bodies and error model: **[reference/endpoints.md](reference/endpoints.md)**.
 
@@ -124,6 +131,9 @@ Factual changes an integration written against v2 must absorb:
   `excluded_job_titles`…), `PATCH` instead of replace-whole `PUT`.
 - **Workspace create** takes `owner_email` (was `end_customer_email`) and a required `domain`;
   pausing is `PATCH {archived:true}`; `DELETE` is reversible with `POST …/restore`.
+- **Setups run on their own with `is_auto_run: true`** (was `schedule: "weekly"`, removed): the
+  rhythm is the template's `cadence`. Sending `schedule` → `422`.
+- **Lists change by `PATCH`** (was `PUT`), same fields.
 - **Validation errors answer `422`** on every v3 route.
 
 ## Still v2 only

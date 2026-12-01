@@ -17,7 +17,7 @@ every write and the safe pattern for each.
 
 Most changes have an in-place tool; use it. Deleting and recreating a signal setup mints a new id,
 loses its history (`last_detected_at`, the stats behind it) and can re-spend credits on a first
-`weekly` run. Recreate **only** to change what is frozen:
+automatic run. Recreate **only** to change what is frozen:
 
 - a setup's **list** (`parameters.list_id`) or its **persona** → create the new setup, then
   `delete_signal_setup` the old one (it frees the list);
@@ -85,7 +85,7 @@ update_persona({ persona_id: target.id,
 
 - `create_signal_setup` takes `signal_template_id` (the environment-specific `id`, never reused from
   elsewhere — recognise templates by `key`), `parameters` (required, may be `{}`), and optionally
-  `persona_id`, `name`, `schedule`.
+  `persona_id`, `name`, `is_auto_run`.
 - `parameters.scopes` is required on every template: `account_monitoring` (your monitored key
   accounts) and/or `discovery` (outside them, priced per signal found — see the template's
   `pricing`). Fields marked `only_with_discovery` are accepted only when `scopes` has `discovery`.
@@ -95,7 +95,8 @@ update_persona({ persona_id: target.id,
   Check the returned `parameters` instead of assuming.
 - `persona_id`: optional with one persona, required with several (except champion and the two
   job-offer templates). The same template can be set up several times, per persona or per keyword set.
-- `schedule` is top-level (`"weekly"` or `null`), never inside `parameters`. `"weekly"` runs once
+- `is_auto_run` is top-level (boolean, default `false`), never inside `parameters`. Sillage sets the
+  rhythm (the template's `cadence`, `daily` or `weekly`). `true` runs once
   immediately — with `discovery` that first run spends credits at once.
 - `configure_signal_setup` **merges** `parameters`: send only what changes; `null` removes a key, and
   answers that stop applying after a change must be sent as `null`. `status: "disabled"` pauses,

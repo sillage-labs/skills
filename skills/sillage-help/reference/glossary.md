@@ -88,8 +88,8 @@ by monitoring) and/or `discovery` (everyone else, paid per signal found at the t
 
 ## Schedule
 
-`schedule: "weekly"` — the setup runs by itself every week (first run on the next tick). `null` —
-manual: it runs only when launched.
+`is_auto_run: true` — the setup runs by itself at its template's `cadence` (`daily` or `weekly`, set by
+Sillage). `false` (the default) — manual: it runs only when launched.
 
 ## Signal run
 

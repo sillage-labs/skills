@@ -39,7 +39,7 @@ Signal catalogue (templates)  ── every kind of signal Sillage can detect, wi
       │
 Signal setups                 ── a template you answered, for one business unit (+ a list when it watches one)
       │
-      └─ signal run  ─►  weekly on schedule, or launched by hand
+      └─ signal run  ─►  automatic at its cadence, or launched by hand
                              │
                              ▼
               Signals (detections)  +  Contents   ── what it found, and the raw posts/articles behind it
@@ -62,8 +62,8 @@ signals have nobody to watch. No run → no signals, however good the setup.
   template defaults to "All my employees"). The same template can be set up several times (e.g. one per keyword
   set). Edits merge (`configure_signal_setup`); to change the list or persona, create a new setup and
   delete the old one.
-- **Signal run** — one execution. A setup with `schedule: "weekly"` runs by itself every week; a manual
-  one (`schedule: null`) runs only when you call `launch_signal_run`. A run fans out per key account and
+- **Signal run** — one execution. A setup with `is_auto_run: true` runs by itself at its template's `cadence`
+  (`daily` or `weekly`); a manual one (`is_auto_run: false`) runs only when you call `launch_signal_run`. A run fans out per key account and
   ends `completed` or `failed`; interaction signals start one run per direction (inbound / outbound).
 
 ## Where a signal looks — `discovery` vs `account_monitoring`

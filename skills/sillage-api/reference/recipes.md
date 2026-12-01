@@ -67,7 +67,7 @@ curl -s -X POST "$SILLAGE/lists/company/$lid/members" "${auth[@]}" "${json[@]}" 
 ```
 
 Monitoring those accounts is paid: confirm with the user, then send `signal_buckets: ["essential"]`
-on `PUT /lists/company/$lid` (whole list) or `PUT /account-monitoring/accounts` (picked accounts).
+on `PATCH /lists/company/$lid` (whole list) or `PUT /account-monitoring/accounts` (picked accounts).
 
 ## Set up a signal from a template
 
@@ -103,7 +103,7 @@ curl -s -X POST "$SILLAGE/signal-setups" "${auth[@]}" "${json[@]}" -d '{
   "name": "Competitor engagement",
   "persona_id": 3,
   "parameters": {"list_id": 45, "scopes": ["account_monitoring"]},
-  "schedule": null
+  "is_auto_run": false
 }' | tee /tmp/setup.json | jq 'if .data then .data | {id, status, parameters} else . end'
 ```
 
@@ -118,7 +118,7 @@ jq -r '.errors // {} | to_entries[] | "\(.key): \(.value | join("; "))"' /tmp/se
 | -------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `parameters.<field>`                   | Missing, wrong type, or not an allowed value → re-read that property in `setup.fields`.                                                                     |
 | `parameters.list_id`                   | Missing, unknown, or not a list of the `x-list-type` → pick or create the right list.                                                                       |
-| `parameters.schedule`                  | `schedule` sent inside `parameters` → move it to the top level.                                                                                             |
+| `schedule`                             | Removed: send `is_auto_run` (boolean) at the top level.                                                                                                     |
 | `persona_id`                           | Several personas and none sent, an unknown id, or (title `Persona incomplete`) the persona lacks `job_titles` / `locations` → `PATCH /personas/{id}` first. |
 | _(no `errors`)_ + `Persona incomplete` | The workspace has no persona → `POST /personas`.                                                                                                            |
 
@@ -159,9 +159,9 @@ curl -s "$SILLAGE/signal-setups?persona_id=3" "${auth[@]}" | jq '.data[] | {id, 
 curl -s -X PATCH "$SILLAGE/signal-setups/77" "${auth[@]}" "${json[@]}" \
   -d '{"parameters":{"keywords":["revenue operations"]}}'
 
-# pause / resume, weekly schedule
+# pause / resume, automatic runs
 curl -s -X PATCH "$SILLAGE/signal-setups/77" "${auth[@]}" "${json[@]}" -d '{"status":"disabled"}'
-curl -s -X PATCH "$SILLAGE/signal-setups/77" "${auth[@]}" "${json[@]}" -d '{"schedule":"weekly"}'
+curl -s -X PATCH "$SILLAGE/signal-setups/77" "${auth[@]}" "${json[@]}" -d '{"is_auto_run":true}'
 
 # watch another list: the list is fixed (409) → create a new setup, then delete the old one
 curl -s -X DELETE "$SILLAGE/signal-setups/77" "${auth[@]}"
