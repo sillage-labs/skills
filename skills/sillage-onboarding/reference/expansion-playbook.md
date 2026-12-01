@@ -109,8 +109,8 @@ Two hard rules, both from watching this go wrong:
   Partner signal will fire 20 times" is fabricated — yield depends on real interactions, not corpus
   size. Don't promise a number, and never contradict a check you just ran to justify an action.
 
-Add members by **LinkedIn company URL** where you can — a raw domain bounces on ambiguous or
-unresolvable companies (`multiple_domain_matches`, `domain_not_resolved`; real snag: `meandu.com`,
+Add members by **LinkedIn company URL** where you can — a raw domain bounces when it is ambiguous or
+not a company domain (`multiple_domain_matches`, `domain_not_resolved`; real snag: `meandu.com`,
 `zonal.co.uk`, `dojo.tech` had to be re-added by URL). Confirm the URL up front and skip the round-trip.
 
 ## Account curation
@@ -118,6 +118,6 @@ unresolvable companies (`multiple_domain_matches`, `domain_not_resolved`; real s
 A target account only yields signals if it (or its people) are **active on LinkedIn**. Expect a large
 share of any raw target list to be silent — in practice a handful of accounts drive most detections.
 Prefer active, multi-site brands that post regularly over dormant ones. But **don't delete an account
-just because `get_contents` shows zero** — confirm it's genuine inactivity, not an account that is
+just because it shows zero signals** — confirm it's genuine inactivity, not an account that is
 still being prepared, unmonitored, or has no mapped people (see `sillage-manage-workspace` →
 "Troubleshoot — few or zero signals").

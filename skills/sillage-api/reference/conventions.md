@@ -78,7 +78,7 @@ need to re-fetch.
 ## Writes that merge vs replace
 
 - **Signal setups** change through `PATCH`: sent `parameters` keys replace the stored ones, `null`
-  removes a key, the rest stays. `list_id` and `persona_id` are fixed (a different value → `409`).
+  removes a key, the rest stays. `list_id` can change; `persona_id` is fixed (a different value → `422`).
 - **Personas** (`POST /v3/personas`, `PATCH /v3/personas/{id}`) are **strict**: an unknown or
   misspelled field — including the v2 singular names `job_title`, `location` — is a `422`, never
   silently dropped. `PATCH` changes only the fields sent.
@@ -87,7 +87,8 @@ need to re-fetch.
 
 - **A signal-run launch** (`POST /signal-runs` `{signal_setup_id}`) answers **`202 Accepted`** with
   `data[]`: one run per direction started, plus a Discovery run when the setup has that scope. Poll each `GET /signal-runs/{id}` until `data.status` is
-  `completed` or `failed`. Re-launching is safe — detections are deduplicated.
+  `completed` or `failed`. No idempotency key: a retry starts new runs and may charge again, so check
+  `GET /signal-runs` first.
 - **Account mapping and content** start on their own, not on a call: mapping when companies are added
   to a customer, competitor or partner list, and for monitored accounts (monitoring pays for it).
   Follow them with `GET /requests-status` until nothing is left in flight for those accounts.
@@ -104,22 +105,24 @@ Poll politely: a few seconds with backoff.
   "status": 422,
   "detail": "Specific explanation",
   "instance": "/api/v3/<path>",
+  "code": "invalid_body",
   "errors": { "field": ["validation message"] }
 }
 ```
 
-On v3 `type` is always `about:blank` — **`title` is what tells one problem from another**. `errors`
+On v3 `type` is always `about:blank` and `title` is only the status text — **`code` is what tells one
+problem from another** (e.g. `smart_list`, `free_setup_busy`, `no_monitored_account`). `errors`
 is present on `400` / `422`. Read `detail` and `errors`; don't retry blindly.
 
 | Status | Meaning                                                                                                                   | What to do                                |
 | ------ | ------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------- |
 | `400`  | Malformed request / invalid query                                                                                         | Fix params (see `errors`).                |
 | `401`  | Bad or missing key                                                                                                        | Fix auth.                                 |
-| `402`  | Not enough credits (e.g. a list created with monitoring on)                                                               | Surface to the user.                      |
+| `402`  | Not enough credits (e.g. a list created with monitoring on), no active plan (`paywall_required`), or a pre-trial limit    | Surface to the user.                      |
 | `403`  | Not in the plan (contents), workspace blocked (on a launch), or a **monitoring write from a non-admin app user**        | Surface it — do **not** retry.            |
 | `404`  | Not found / not visible to this key                                                                                       | Check the id.                             |
-| `409`  | Conflict (changing a setup's list or persona, launching a disabled setup, a list attached to another business unit)       | Resolve first (recreate the setup).       |
-| `422`  | Valid JSON, wrong content (unknown field, incomplete persona, setup `parameters` failing the template schema, bad cursor) | Fix the payload field by field.           |
+| `409`  | Conflict (a run in progress, launching a disabled setup, a list attached to another business unit, `free_setup_busy`)     | Resolve first, or retry `free_setup_busy`. |
+| `422`  | Valid JSON, wrong content (unknown field, incomplete persona, setup `parameters` failing the template schema, bad cursor, a setup's persona changed) | Fix the payload field by field.           |
 | `429`  | Rate limited                                                                                                              | Wait `Retry-After`, then retry.           |
 | `500`  | Server error                                                                                                              | Retry with backoff; quote `X-Request-Id`. |
 
@@ -136,7 +139,7 @@ Responses carry `X-RateLimit-Limit`, `X-RateLimit-Remaining` and `X-RateLimit-Re
 ## Company filters
 
 The contents / content-requests / signals / leads searches filter companies by `company_ids`,
-`company_linkedin_handle`, `company_linkedin_url` and `company_domain`. Everything you send combines
+`company_linkedin_handles`, `company_linkedin_urls` and `company_domains`. Everything you send combines
 as a **union**: a company matches when it is any of the ids or any of the identifiers.
 
 - `company_ids` is the **workspace-company** id (the `company_id` signals, leads and monitoring return), taken at face

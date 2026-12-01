@@ -11,6 +11,10 @@ watchlist and target-account tools that are gone.
 | --------------------- | ------------------------------------------------------------------------------ |
 | `get_setup_state`     | `GET /setup-state` — same checklist; the tool adds `recommended_next_tool`.    |
 | `get_requests_status` | `GET /requests-status` — everything still being prepared.                      |
+| `get_onboarding_step` | **No endpoint.** Guided setup, one step per call; over REST follow `GET /setup-state`. |
+| `get_capabilities`    | **No endpoint.** Routing guide text.                                           |
+| `get_signal_performance` | `GET /signal-performance` (`days`)                                          |
+| `get_credits`         | `GET /credits/balance` + `GET /usage` (cursor)                                 |
 | `get_signal_playbook` | **No endpoint.** Reference text (also the MCP resource `sillage://playbooks`). |
 | `list_types`          | **No endpoint.** Fixed type → kind pairs (see glossary "List").                |
 
@@ -36,6 +40,8 @@ Rate limits have no tool: read the `X-RateLimit-*` headers on any response.
 | `list_members`       | `GET /lists/{kind}/{list_id}/members`                                           |
 | `add_list_members`   | `POST /lists/{kind}/{list_id}/members` `{members}`                              |
 | `remove_list_member` | `DELETE /lists/{kind}/{list_id}/members/{member_id}`                            |
+| `restore_list`       | `POST /lists/{kind}/{list_id}/restore`                                          |
+| `list_membership_logs` | `GET /lists/{kind}/{list_id}/membership-logs`                                 |
 
 ## Account monitoring
 
@@ -61,6 +67,7 @@ Rate limits have no tool: read the `X-RateLimit-*` headers on any response.
 | `launch_signal_run` | `POST /signal-runs` `{signal_setup_id}` → `202`, one run per direction (+ Discovery) |
 | `get_signal_run`    | `GET /signal-runs/{id}` (+ `GET /signal-runs` to list)                               |
 | `list_signals`      | `POST /signals/query` (cursor)                                                       |
+| `count_signals`     | `POST /signals/count`                                                                |
 | `get_signal`        | `GET /signals/{id}`                                                                  |
 | `delete_signal`     | `DELETE /signals/{id}`                                                               |
 
@@ -71,17 +78,17 @@ Rate limits have no tool: read the `X-RateLimit-*` headers on any response.
 | `list_company_mappings` | `GET /company-mappings`                                       |
 | `get_company_mapping`   | `GET /company-mappings/{mapping_id}`                          |
 | `get_company`           | `GET /companies/{id}`                                         |
+| `search_companies`      | `POST /companies/query`                                       |
+| `set_company_linkedin_page` | `PATCH /companies/{id}` `{linkedin_url}`                  |
 | `get_lead`              | `GET /leads/{id}`                                             |
-| `get_contents`          | `POST /contents/query` (cursor) / `GET /contents/{id}`        |
-| `get_content_requests`  | `POST /content-requests/query` / `GET /content-requests/{id}` |
+| `search_leads`          | `POST /leads/query` (cursor) + `POST /leads/count`            |
+| `update_lead`           | `PATCH /leads/{id}`                                           |
+| `enrich_lead`           | `POST /leads/{id}/enrich` → `202` (paid)                      |
 
 ## Things REST adds beyond the MCP
 
-- **Leads & companies**: `POST /leads/query`, `POST /leads/count`, `PATCH /leads/{id}`,
-  `POST /companies/query`.
-- **Signal counts**: `POST /signals/count`.
-- **List history**: `GET /lists/{kind}/{list_id}/membership-logs`, `POST /lists/{kind}/{list_id}/restore`.
-- **Billing**: `GET /credits/balance`, `GET /usage` (cursor).
+- **Contents**: `POST /contents/query` (cursor), `GET /contents/{id}`.
+- **Content requests**: `POST /content-requests/query` (cursor), `GET /content-requests/{id}`.
 
 Gone from v3 (no route, no tool): agents, watchlists, the target account list, `enrich-company-mapping`,
 signal buckets, the singular `/persona` and signal create/update. Key accounts are customer/prospect list members;

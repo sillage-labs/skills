@@ -33,7 +33,8 @@ A named set of companies or people, with a **type** (fixed once set) that fixes 
 | `employee`   | profile | "All my employees" — comes with the workspace, can't be created |
 
 A list is attached to business units through `persona_ids` (empty = every business unit). `mode` is
-`manual` or `smart` (a smart list is filled by rules in the app and may remove members you add).
+`manual` or `smart` (a smart list is filled by rules in the app; the API can't add or remove its
+members, `409 smart_list`).
 Lists are created and filled through the API (`create_list`, `add_list_members`) — Sillage never
 creates one for you.
 
@@ -75,21 +76,24 @@ can be set up. See `signal-taxonomy.md`.
 
 ## Signal setup
 
-A template you answered, saved for **one business unit** (`persona_id`) and, when the template watches
-a list, **one list** (`list_id`) — both fixed for the setup's life. Its `status` is `enabled` or
+A template you answered, saved for **one business unit** (`persona_id`, fixed once set) and, when the
+template watches a list, **one list** (`list_id`, changeable on edit). Its `status` is `enabled` or
 `disabled`; `last_detected_at` tells when it last found something. Edit with `configure_signal_setup`
-(merge: sent keys replace, `null` removes). To change the list or business unit, create a new setup,
-then delete the old one. (Replaces the old "agent"; `/v2/agents` sunsets on 2027-04-01.)
+(merge: sent keys replace, `null` removes). To change the business unit, create a new setup, then
+delete the old one. (Replaces the old "agent"; `/v2/agents` sunsets on 2027-04-01.)
 
 ## Scope
 
 Where a setup looks, answered in `parameters.scopes`: `account_monitoring` (your key accounts, covered
 by monitoring) and/or `discovery` (everyone else, paid per signal found at the template's price).
+`max_signals_per_week` caps a Discovery setup's billed signals per week (reset Monday 00:00 UTC);
+the setup reads back `billed_signals_this_week` and `is_weekly_max_reached`.
 
 ## Schedule
 
 `is_auto_run: true` — the setup runs by itself at its template's `cadence` (`daily` or `weekly`, set by
-Sillage). `false` (the default) — manual: it runs only when launched.
+Sillage); created on, it also runs once right away. `false` (the default) — manual: it runs only when
+launched.
 
 ## Signal run
 
@@ -117,7 +121,8 @@ it's a superset — filter by company. Company-page posts often carry an empty b
 ## Setup-state checklist
 
 `get_setup_state`: four dimensions — `persona`, `accounts`, `signal_setups`, `contents` — each `ok` /
-`warning` / `blocked` with a message and a `recommended_next_tool`. All `ok` = live.
+`warning` / `blocked` with a message and a `recommended_next_tool`. Enabled setups left manual
+(`signal_setups.manual_count` > 0) read `warning`. All `ok` = live.
 
 ## Keys — `sk_live_` vs `mk_live_`
 

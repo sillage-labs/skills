@@ -56,14 +56,14 @@ signals have nobody to watch. No run → no signals, however good the setup.
   say exactly which `parameters` to fill. Only `status: live` templates can be set up — the full list
   is in `reference/signal-taxonomy.md`.
 - **Signal setup** — a template you answered (`create_signal_setup`). It belongs to **one business
-  unit** (`persona_id`, fixed for life; champion and job-offer setups may have none) and, for templates
+  unit** (`persona_id`, fixed once set; champion and job-offer setups may have none) and, for templates
   that watch a list (competitors, partners, influencers, champions, your employees), to **one list you
-  name** (`list_id`, fixed for life; no list is ever created for you, and the content-engagement
+  name** (`list_id`; no list is ever created for you, and the content-engagement
   template defaults to "All my employees"). The same template can be set up several times (e.g. one per keyword
-  set). Edits merge (`configure_signal_setup`); to change the list or persona, create a new setup and
-  delete the old one.
+  set). Edits merge (`configure_signal_setup`), the list included; to change the persona, create a new
+  setup and delete the old one.
 - **Signal run** — one execution. A setup with `is_auto_run: true` runs by itself at its template's `cadence`
-  (`daily` or `weekly`); a manual one (`is_auto_run: false`) runs only when you call `launch_signal_run`. A run fans out per key account and
+  (`daily` or `weekly`; created on, it also runs once right away); a manual one (`is_auto_run: false`) runs only when you call `launch_signal_run`. A run fans out per key account and
   ends `completed` or `failed`; interaction signals start one run per direction (inbound / outbound).
 
 ## Where a signal looks — `discovery` vs `account_monitoring`
@@ -75,7 +75,8 @@ Every setup answers `scopes`, and it changes both what you find and what you pay
 | `account_monitoring` | your **key accounts** (customer/prospect lists) | per monitored account, per month — not per signal |
 | `discovery`          | everyone **outside** your key accounts          | per signal found, at the template's price         |
 
-Creating or editing a setup charges nothing. Monitoring is switched on per account (or per whole
+Creating or editing a setup charges nothing. A Discovery setup can cap its spend with
+`max_signals_per_week` (billed signals per week, reset Monday 00:00 UTC). Monitoring is switched on per account (or per whole
 list), not per setup.
 
 ## Signal buckets and account monitoring
@@ -130,10 +131,11 @@ Keep config tuning secondary — surface the brief first.
 | --------------- | --------------------------------- | ------------------------------------------- |
 | `persona`       | `job_titles_set`, `locations_set` | both true — they unblock mapping and setups |
 | `accounts`      | `count`                           | ≥ 1 account on a customer/prospect list     |
-| `signal_setups` | `count`, `missing_priority_types` | the priority template `key`s are set up     |
+| `signal_setups` | `count`, `manual_count`           | ≥ 3 setups, none left manual                |
 | `contents`      | `has_contents`                    | content generated (`blocked` = not in plan) |
 
-A key not in `missing_priority_types` already runs — never set it up again. Every dimension `ok` =
+`signal_setups.missing_priority_types` names template `key`s still worth adding (informational: the
+status ignores it); a key not in it already runs — never set it up again. Every dimension `ok` =
 live.
 
 ## When NOT to use

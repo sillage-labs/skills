@@ -23,7 +23,7 @@ For each axis, call it **match** (leave it), **mismatch** (fix it), or **missing
 | Key accounts  | `list_lists` → `list_members` (customer/prospect)       | missing target companies, or off-ICP ones present             | `add_list_members` / `remove_list_member`                                             |
 | Monitoring    | `get_account_monitoring`, `list_members` → `monitoring` | key accounts not monitored, or `not_covered`                  | `update_list` / `set_account_monitoring` (billed — confirm); top up for `not_covered` |
 | Lists         | `list_lists`                                            | a list a signal needs is absent or empty                      | `create_list` (right type, `persona_ids`) + `add_list_members`                        |
-| Signal setups | `get_signal_setups`, `get_setup_state`                  | needed kind missing, setup paused, stale keywords, wrong list | `create_signal_setup`, `configure_signal_setup`, or recreate-then-delete              |
+| Signal setups | `get_signal_setups`, `get_setup_state`                  | needed kind missing, setup paused, stale keywords, wrong list | `create_signal_setup`, `configure_signal_setup`, or recreate-then-delete (persona)    |
 
 For "missing" signal setups, `checklist.signal_setups.missing_priority_types` lists which of the 3
 priority keys (`job-change`, `engaged-with-competitors-on-linkedin`, `mentioned-keywords-on-linkedin`)
@@ -54,7 +54,7 @@ one, then `add_list_members` with the competitor's LinkedIn URL. If no setup wat
 "Engaged with competitors on LinkedIn" (`engaged-with-competitors-on-linkedin`) with that `list_id`.
 "Mentioned competitor brand on LinkedIn" defaults its keywords to your competitor lists' names.
 
-**Add / remove target accounts.** `add_list_members` on the customer/prospect list (read `errors`).
+**Add / remove target accounts.** `add_list_members` on the customer/prospect list (read `data.rejected`).
 New members of a monitored list are monitored (and billed) automatically. To drop one, read its
 `id` from `list_members`, then `remove_list_member`.
 
@@ -66,9 +66,12 @@ niche terms bare. Then `launch_signal_run` to test it.
 **Pause / resume a signal.** `configure_signal_setup(signal_setup_id, status: "disabled")`, then
 `"enabled"` to resume. Stop the automatic runs without pausing: `is_auto_run: false`.
 
-**Watch another list / move to another persona.** Frozen fields. `create_signal_setup` with the new
-`list_id` or `persona_id` and the same answers (copy `parameters` from `get_signal_setups`), confirm
-it, then `delete_signal_setup` the old one (confirm it by name with the user).
+**Watch another list.** `configure_signal_setup(signal_setup_id, parameters: { list_id })` with a
+list of the right type, attached to the setup's persona or to none.
+
+**Move to another persona.** Frozen once set. `create_signal_setup` with the new `persona_id` and the
+same answers (copy `parameters` from `get_signal_setups`), confirm it, then `delete_signal_setup` the
+old one (confirm it by name with the user).
 
 **Fix a half-configured workspace.** Start from `get_setup_state` and follow each non-`ok`
 dimension's `recommended_next_tool` in order: persona → accounts → signal setups → contents.

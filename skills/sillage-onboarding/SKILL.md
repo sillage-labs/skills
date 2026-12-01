@@ -29,8 +29,9 @@ propose options they'd never have thought of.
 ## Why this skill exists (and is not the MCP)
 
 The Sillage MCP already has **the hands** (`create_persona`, `create_list`, `create_signal_setup`…)
-and its server instructions already script **the sequence** (`get_setup_state` → persona → key-account
-list → signals → poll → read content). Do **not** re-narrate that sequence — it runs itself.
+and its server instructions already script **the sequence** (the guided setup `get_onboarding_step`,
+then `get_setup_state` → persona → key-account list → signals → poll). Do **not** re-narrate that
+sequence — it runs itself.
 
 What neither the tools nor the server prompt can do is **interview a human and expand sparse input
 into sharp targeting**. Job titles are not auto-expanded; keywords are entered by hand. A weak
@@ -42,7 +43,7 @@ to the MCP tools once the customer has confirmed it.
 
 - The workspace already has a sharp persona and signals performing well → skip the interview; use
   the MCP tools directly.
-- The customer wants a one-off action ("add acme.com to my accounts", "show me this week's content") → just
+- The customer wants a one-off action ("add acme.com to my accounts", "show me this week's signals") → just
   call the relevant MCP tool. Don't hijack a quick task into an interview.
 - The customer is venting about results, not ready to rework targeting → fix the specific
   complaint first.
@@ -78,7 +79,7 @@ into job-title variants and a seniority band; surface who to _exclude_. → seed
 > "Who feels the pain hardest day-to-day — and who signs the contract? Are they the same person?"
 
 **Wave 3 — Where they are.** Industries, company size, geographies and languages. → seeds
-`industries`, `headcounts`, `locations` (at least one country). Ask too whether separate teams sell to
+`industries`, `headcounts`, `locations` (countries or regions, never cities). Ask too whether separate teams sell to
 different buyers — each one is its own persona (business unit).
 
 > "Picture your three best customers. What do their _companies_ have in common — sector, size,
@@ -108,7 +109,7 @@ Only after the customer confirms the read-back (tools are `sillage_v2_<name>`):
 - **Lists** → the workspace starts with Tier 1/2/3 `prospect` lists and "All my employees". Run
   `list_lists` and add the target accounts to a tier list. For each other list the chosen signals
   need (competitor, partner, champion…), `create_list` with the right `type` (+ `persona_ids` with
-  several personas). Then `add_list_members` with the LinkedIn URLs they kept. Read `errors`.
+  several personas). Then `add_list_members` with the LinkedIn URLs they kept. Read `data.rejected`.
 - **Signals** → `get_signal_templates` (pass `persona_id`), match each confirmed signal to a `live`
   template by `key`, then `create_signal_setup` with its `fields` answered — `scopes` always,
   `keywords` / `job_titles` from your expansion, `list_id` for list templates.

@@ -39,7 +39,7 @@ workspace, only run and edit one. Tools are named `sillage_v2_<name>`; this skil
 
 - You haven't decided the targeting yet → run `sillage-onboarding` first to shape a sharp persona and
   pick signals, then come here to write them.
-- You just want to read results ("show me this week's content", "list my signals") → call the read
+- You just want to read results ("show me this week's signals", "list my signals") → call the read
   tool directly; don't run a setup loop.
 - You want to understand the product, not change it → `sillage-help`.
 
@@ -53,8 +53,9 @@ Full detail in `reference/write-semantics.md`.
 2. **Only the default lists exist.** Every workspace starts with Tier 1/2/3 `prospect` lists (no
    persona, never deletable) and "All my employees". Any other list a signal watches needs an
    existing `list_id` (`list_lists`, or `create_list` + `add_list_members`).
-3. **A signal setup's list and persona are frozen.** `configure_signal_setup` merges answers, but
-   refuses a new `list_id` or `persona_id`. To change either: create the new setup, then delete the old.
+3. **A signal setup's persona is frozen.** `configure_signal_setup` merges answers and can switch
+   `list_id`, but a persona is set once (only on a setup with none). To change it: create the new
+   setup, then delete the old.
 4. **Monitoring and discovery cost credits.** Monitoring an account (`signal_buckets: ["essential"]`)
    is charged per account, per persona, per month, right away. `is_auto_run: true` with `discovery`
    in `scopes` spends credits on its first run immediately. State the cost and get a yes first
@@ -62,21 +63,25 @@ Full detail in `reference/write-semantics.md`.
 5. **Confirm before writing, poll before reading.** Read back what you're about to change and get a
    yes. After a write that enqueues work, poll `get_requests_status` / `get_signal_run` before you
    read results. A `403` means the feature isn't in the workspace's plan — surface it, don't retry.
+   Before the free trial, monitoring, runs and enrichment are refused with a link: give it, retry once
+   the user says it's done.
 
 ## Setup — standing up a workspace
 
-Drive it off `get_setup_state`: each `checklist` dimension (`persona`, `accounts`, `signal_setups`,
+While the workspace isn't set up, the server's guided setup (`get_onboarding_step`) leads; once it
+answers `already_set_up`, drive it off `get_setup_state`: each `checklist` dimension (`persona`, `accounts`, `signal_setups`,
 `contents`) has a `status` and, when there is a next step, a `recommended_next_tool` — act through it.
 
 1. `get_setup_state` — see what's missing.
 2. **Persona** → `create_persona` (or `update_persona` if one exists) with the confirmed ICP;
-   `job_titles` and `locations` (with at least one country) are required.
+   `job_titles` and `locations` (countries or regions, not cities) are required.
 3. **Key accounts** → `list_lists`, then `add_list_members` to a Tier 1/2/3 `prospect` list (LinkedIn
    URL/handle, domain fallback, ≤100 per call). Adding them starts account mapping. `create_list`
    only for another type (competitor, partner, champion, customer…) or an extra list (`persona_ids`
-   with several personas). Read `errors` in the response: a 200 can add nothing.
+   with several personas). Read `data.rejected` in the response: a 200 can add nothing.
 4. **Monitoring** → after stating the cost (`get_account_monitoring`), `update_list` with
-   `signal_buckets: ["essential"]` for the whole list, or `set_account_monitoring` per account.
+   `signal_buckets: ["essential"]` for the whole list, or `set_account_monitoring` (`monitored: true`)
+   per account.
    Monitoring pays for the mapping and turns on content and signals for those accounts.
 5. **Signal setups** → `get_signal_templates` (pass `persona_id`), pick `live` templates.
    `checklist.signal_setups.missing_priority_types` lists which of the 3 priority keys
@@ -86,7 +91,7 @@ Drive it off `get_setup_state`: each `checklist` dimension (`persona`, `accounts
    another persona or keyword set. For list templates, make the list first (rule 2). Then
    `create_signal_setup` per signal.
 6. **Run** → `launch_signal_run(signal_setup_id)`, poll `get_signal_run` to `completed` / `failed`,
-   then read `list_signals` / `get_contents`.
+   then read `list_signals`.
 
 Re-run `get_setup_state` at the end: every dimension should read `ok`, except `contents`, which
 reads `blocked` when the plan has no content. Full tool list in
@@ -108,7 +113,7 @@ Never write blind into a live workspace. Snapshot, diff, then patch the one axis
    **match / mismatch / missing**.
 3. **Patch only what's off**, with the right write for that axis (`update_persona`, `add_list_members`
    / `remove_list_member`, `update_list` / `set_account_monitoring`, `configure_signal_setup`, or
-   recreate-then-delete for a frozen field). Then launch a run if the change should surface results.
+   recreate-then-delete for a new persona). Then launch a run if the change should surface results.
 
 The per-axis table and the recipes (widen the persona, add a business unit, add a competitor, tune
 keywords, pause a signal, watch another list) are in `reference/editing-playbook.md`.
@@ -129,10 +134,10 @@ A run that completes with nothing is usually **not** a lookback problem. Stop at
    template for the signal. Check `parameters` via `get_signal_setups`.
 5. **Did the run finish?** `get_signal_run` must be `completed`; results come from `list_signals`
    (filter by `signal_setup_id`), not the run.
-6. **Account is simply quiet.** Check `get_contents` filtered to the company. An inactive account
-   won't produce signals; that's the account, not the setup.
-7. **Only then, lookback.** `lookback_days` (1–180) applies only to account-monitoring runs of keyword,
-   job-offer, competitor, partner and influencer signals — reach for it last.
+6. **Account is simply quiet.** An inactive account won't produce signals; that's the account, not
+   the setup. `get_signal_performance` shows what each setup found and why people were rejected.
+7. **Only then, lookback.** `lookback_days` (1–90 keyword and job-offer, 1–180 competitor, partner
+   and influencer) applies only to their account-monitoring runs — reach for it last.
 
 ## Close with a summary
 
